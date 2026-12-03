@@ -2,7 +2,7 @@
 
 An open protocol for authorizing one exact agent action before it runs.
 
-**Status:** Public draft 0.2.0 · 3 December 2026 · Apache-2.0
+**Status:** Public draft 0.2.1 · 3 December 2026 · Apache-2.0
 
 AGP connects an agent runner to an approval authority. The runner submits the exact tool, target, requester, agent and arguments. An independent reviewer decides. Immediately before dispatch, a trusted executor presents the same action and redeems the decision once. The authority records the decision and redemption, and the executor reports the outcome separately.
 

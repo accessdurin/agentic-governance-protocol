@@ -54,7 +54,8 @@ Idempotency-Key: ticket-outcome-20261203-01
 {"receiptId":"{{receiptId}}","status":"succeeded"}
 
 ### Separate batch example. Assume the batch was approved and redeemed.
-### At first, the provider's final outcome is unresolved.
+### The batch ended with one ticket created, one confirmed absent, and one unresolved.
+### Report unknown while any expected effect remains unresolved.
 POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
 Authorization: Bearer {{agpToken}}
 Content-Type: application/json
@@ -62,11 +63,38 @@ Idempotency-Key: ticket-batch-outcome-unknown-01
 
 {"receiptId":"{{batchReceiptId}}","status":"unknown"}
 
-### Reconciliation confirms the batch ended with one ticket created and one omitted.
+### Reconciliation confirms the third ticket was also omitted. All effects are now accounted for.
 ### Settle the same receipt under a new reporting key.
 POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
 Authorization: Bearer {{agpToken}}
 Content-Type: application/json
 Idempotency-Key: ticket-batch-outcome-partial-01
+
+{"receiptId":"{{batchReceiptId}}","status":"partial"}
+
+### Replay the original unknown report after settlement.
+### Expected 200 with outcome.status partial and the same reportedAt as the settlement.
+POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-batch-outcome-unknown-01
+
+{"receiptId":"{{batchReceiptId}}","status":"unknown"}
+
+### Submit unknown as a new report after settlement.
+### Expected 409 outcome_conflict.
+POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-batch-outcome-stale-01
+
+{"receiptId":"{{batchReceiptId}}","status":"unknown"}
+
+### Reuse the accepted unknown key with the changed partial body.
+### Expected 409 idempotency_conflict, although partial is already current.
+POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-batch-outcome-unknown-01
 
 {"receiptId":"{{batchReceiptId}}","status":"partial"}

@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: Agentic Governance Protocol
-  version: 0.2.0
+  version: 0.2.1
   description: Public draft for independently reviewing and redeeming one exact agent action. See SPEC.md for normative behavior.
   license:
     name: Apache-2.0
@@ -85,7 +85,14 @@ paths:
       - $ref: '#/components/parameters/ApprovalId'
     post:
       operationId: reportOutcome
-      summary: Report or settle an outcome for the receipt
+      summary: Report, settle, or replay an outcome for the receipt
+      description: >
+        A previously accepted key and identical body return the current approval
+        and outcome during the recovery window. Replaying unknown after
+        settlement returns the terminal outcome without changing it, its reportedAt
+        timestamp, or audit history. A new key can settle unknown or acknowledge
+        the current status. A new key that attempts to change a terminal outcome
+        conflicts. A reused key with a different body is an idempotency conflict.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -96,7 +103,29 @@ paths:
               $ref: '#/components/schemas/OutcomeReport'
       responses:
         '200':
-          $ref: '#/components/responses/ApprovalView'
+          description: The current approval and its outcome, including on replay.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalWithOutcome'
+        '409':
+          description: A reused key has a changed body, a new key attempts to change a terminal outcome, or the receipt does not match.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status:
+                        const: 409
+                      code:
+                        enum: [idempotency_conflict, outcome_conflict, receipt_mismatch]
         default:
           $ref: '#/components/responses/Problem'
 webhooks:
@@ -289,6 +318,10 @@ components:
             properties:
               status:
                 const: redeemed
+    ApprovalWithOutcome:
+      allOf:
+        - $ref: '#/components/schemas/Approval'
+        - required: [outcome]
     Receipt:
       type: object
       additionalProperties: false
@@ -308,7 +341,11 @@ components:
     OutcomeStatus:
       type: string
       enum: [unknown, succeeded, failed, partial]
-      description: unknown is unresolved. succeeded, failed, and partial are terminal. partial means the operation ended with a confirmed subset of the expected effects.
+      description: >
+        unknown means at least one expected protected effect or the final outcome
+        is unresolved. succeeded, failed, and partial are terminal. partial
+        means the operation ended, every expected effect has been reconciled,
+        at least one occurred, and at least one was omitted.
     OutcomeReport:
       type: object
       additionalProperties: false

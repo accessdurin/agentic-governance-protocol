@@ -77,7 +77,7 @@ def main():
     document = SimpleDocTemplate(
         str(OUTPUT), pagesize=A4, leftMargin=66, rightMargin=66,
         topMargin=63, bottomMargin=63, invariant=True, initialFontName=REGULAR,
-        title="Agentic Governance Protocol", author="Durin", subject="Public draft 0.2.0",
+        title="Agentic Governance Protocol", author="Durin", subject="Public draft 0.2.1",
         lang="en",
     )
     markdown = (ROOT / "docs/whitepaper.md").read_text(encoding="utf-8")

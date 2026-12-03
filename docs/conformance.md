@@ -21,7 +21,11 @@ The authority, trusted executor and optional notification profile have separate 
 | A11. Cancellation races a human decision | The authority serializes the transitions. If cancellation wins no decision is written. If the decision wins, cancellation returns `409 not_cancellable`. |
 | A12. An explicit revocation races redemption | A revocation that commits first prevents a new receipt. A committed redemption remains historical evidence. |
 | A13. The executor reports `unknown`, then proves success | Both transitions are audited. A conflicting terminal result is refused. |
-| A13a. The executor reports `unknown`, then confirms the operation ended with only some effects | A new outcome key can settle the receipt to `partial`. Repeating the report recovers the same outcome. A later attempt to settle it to `failed` or `succeeded` returns `409 outcome_conflict`. |
+| A13a. A completed batch has one confirmed effect, one confirmed omission, and one unresolved effect | The executor reports `unknown`. Once it reconciles every effect and confirms a mixed result, a new key can settle the outcome to `partial`. |
+| A13b. The executor replays the original `unknown` report with its accepted key after settling to `partial` | `200` returns the current `partial` outcome with its original `reportedAt`. The replay creates no audit transition. |
+| A13c. The executor uses a fresh key for a stale `unknown` report after settlement | `409 outcome_conflict`. The terminal outcome is unchanged. |
+| A13d. The executor uses an accepted key with a different body | `409 idempotency_conflict`, even if the submitted status happens to match the terminal outcome. |
+| A13e. The executor repeats the current outcome using a new key | `200` returns the current outcome and the new key is recorded. The current `reportedAt` and outcome audit history are preserved. |
 | A14. Duplicate JSON member, unpaired surrogate, fractional/exponent number, negative zero or unsafe integer | `400 invalid_request` before application dispatch. |
 
 ## Trusted executor
@@ -49,4 +53,4 @@ The authority, trusted executor and optional notification profile have separate 
 
 ## Run the portable checks
 
-Run `uv run --with rfc8785 --with openapi-spec-validator python scripts/validate.py`. The validator uses [action-digests.json](../examples/action-digests.json) to test sorted members, changed arguments and targets, case and Unicode behavior, order-sensitive arrays, number limits and invalid raw JSON. Independent implementations should reproduce the canonical byte strings and digests. To rebuild the PDF from source, run `uv run --with reportlab python scripts/render-whitepaper.py`.
+Run `uv run --with rfc8785 --with openapi-spec-validator python scripts/validate.py`. The validator uses [action-digests.json](../examples/action-digests.json) to test sorted members, changed arguments and targets, case and Unicode behavior, order-sensitive arrays, number limits and invalid raw JSON. The validator requires both ordered sort fixtures and checks the HTTP example's settlement and replay keys. Independent implementations should reproduce the canonical byte strings and digests and exercise the authority transitions against a running service. To rebuild the PDF from source, run `uv run --with reportlab python scripts/render-whitepaper.py`.

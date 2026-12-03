@@ -1,6 +1,6 @@
 # Agentic Governance Protocol
 
-Public draft 0.2.0, 3 December 2026. Wire namespace `/v1`, draft protocol version `1`. Implementers should pin this draft revision while it is under review.
+Public draft 0.2.1, 3 December 2026. Wire namespace `/v1`, draft protocol version `1`. Implementers should pin this draft revision while it is under review.
 
 ## 1. Scope and terms
 
@@ -64,7 +64,7 @@ See [openapi.yaml](openapi.yaml) for wire shapes. Identifiers are opaque, case-s
 | `GET /v1/approvals/{approvalId}` | `200` | Read the current approval and, if reported, its execution outcome. |
 | `POST /v1/approvals/{approvalId}/cancel` | `200` | Cancel a pending request. A replay of a successful cancellation returns the cancelled view. |
 | `POST /v1/approvals/{approvalId}/redeem` | `200` | Submit the full `Action` and atomically obtain one receipt, or recover the same receipt. |
-| `POST /v1/approvals/{approvalId}/outcome` | `200` | Record an outcome for the matching receipt. |
+| `POST /v1/approvals/{approvalId}/outcome` | `200` | Record or replay a report for the matching receipt and return the current approval, including its current outcome. |
 
 Every POST to the approval API MUST have an `Idempotency-Key`. A key is scoped to the authenticated scope, method, operation and approval ID if present. The sender MUST persist the key and its input before issuing the request. Reuse with a materially different body, compared as validated RFC 8785 JSON, MUST yield `409 idempotency_conflict`. A bodyless operation compares an absent body. Successful transitions and their deduplication records MUST commit together. Recoverable rejections such as `approval_pending` MUST NOT consume the key. The authority MUST retain deduplication records for every live approval and for at least seven days after a terminal transition. Its configured recovery window MUST be documented. After recovery expires, the caller MUST reconcile uncertain work before starting another logical action. Different keys may represent different logical actions with identical arguments.
 
@@ -85,11 +85,16 @@ The executor submits `receiptId` and one status. Evaluate the outcome against th
 | `unknown` | The final outcome remains unresolved. This includes cases where some effects are known and the rest are still uncertain. |
 | `succeeded` | The approved operation completed and all expected protected effects are confirmed. |
 | `failed` | The operation ended without any protected effect. |
-| `partial` | The operation ended. At least one expected protected effect is confirmed, and at least one is confirmed to have been omitted. |
+| `partial` | The operation ended and every expected protected effect has been reconciled. At least one occurred and at least one was omitted. If any expected effect is still uncertain, the outcome MUST remain `unknown`. |
 
-`succeeded`, `failed` and `partial` are terminal execution outcomes. A later, independently keyed report MAY settle `unknown` to any terminal outcome when the evidence supports it. The same status MAY be acknowledged again. Conflicting updates to a terminal outcome MUST return `409 outcome_conflict`. An outcome report does not authorize a retry. Additional work after a partial outcome requires a new action and approval under this protocol.
+`succeeded`, `failed` and `partial` are terminal execution outcomes. A later report with a new key MAY settle `unknown` to a terminal outcome when the evidence supports it. An outcome report does not authorize a retry. Additional work after a partial outcome requires a new action and approval under this protocol.
 
-Each accepted change is appended to the audit trail. The authority MUST reject a missing or nonmatching receipt with `409 receipt_mismatch`. The authority MUST treat outcome reports as authenticated executor assertions, with provenance distinct from the authority's decision and redemption.
+After checking authenticated scope and validating the request shape, the authority MUST resolve the idempotency key before applying outcome transition rules. It MUST retain successful keys throughout the documented recovery window.
+
+- If a successful key is already recorded and the request body matches, the authority MUST return `200` with the current approval and its current outcome, even if the submitted status was `unknown` and the current outcome is terminal. It MUST preserve the outcome and `reportedAt` and MUST NOT append an outcome audit transition. Reusing the key with a materially different body MUST return `409 idempotency_conflict`.
+- A new key requires a matching receipt. If the approval has no receipt or the supplied receipt ID does not match it, the authority MUST return `409 receipt_mismatch`. If the submitted status already matches the current outcome, the authority MUST acknowledge it with `200`, persist the new key, and preserve the outcome, `reportedAt` and audit history. A new key that attempts to change a terminal outcome MUST return `409 outcome_conflict`.
+
+Each accepted outcome change is appended to the audit trail. The key lookup, acceptance of a new report, state transition when applicable and idempotency write MUST be serialized for the approval. The authority MUST treat outcome reports as authenticated executor assertions, with provenance distinct from the authority's decision and redemption.
 
 ### Errors
 

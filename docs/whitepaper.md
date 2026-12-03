@@ -2,7 +2,7 @@
 
 ## Human approval for one exact agent action
 
-Public draft 0.2.0 | 3 December 2026 | Initiated by Durin
+Public draft 0.2.1 | 3 December 2026 | Initiated by Durin
 
 An agent can propose a tool call in seconds. The person responsible for that call may need context, time and an independent reviewer before it runs. The system must preserve what was reviewed while the run is paused, and show what happened after the review.
 
@@ -56,7 +56,8 @@ An approval records a human decision. A redemption records the authority's hando
 - **The runner restarts while waiting.** Reload its checkpoint and read the authority's status. Reissuing the original request with the same key recovers the same approval.
 - **The redemption response is lost.** Retry using the same key and exact action. The authority can return the original receipt to the same authorized scope. Returning a receipt never extends its dispatch window.
 - **The provider times out.** Record an unknown outcome and reconcile from the downstream operation identifier. Retry only through a downstream mechanism that can identify the same operation without duplicating its effect.
-- **Only some effects complete.** If an approved batch creates one of two tickets and ends with the second ticket confirmed absent, report a partial outcome. If the second ticket is still uncertain, keep the outcome unknown until reconciliation. Any attempt to create the missing ticket requires a new action and approval.
+- **Only some effects complete.** Suppose an approved batch ends with one ticket created, one confirmed absent, and one still uncertain. Keep the outcome unknown until all three are reconciled. If reconciliation confirms that the third ticket was also omitted, report a terminal partial outcome using a new key. Creating either missing ticket requires a new action and approval.
+- **An outcome report arrives again after settlement.** During the recovery window, replaying the identical unknown report with its original key returns the recorded partial outcome without changing it or adding another audit transition. A new key attempting to change that terminal outcome receives a conflict.
 - **The decision expires or access is revoked.** A fresh redemption fails. Deployments that require immediate revocation after redemption enforce it at the point of the protected effect.
 - **A callback arrives late or twice.** Verify and deduplicate it, then read the current state. Delayed events may describe permission that has already expired.
 
@@ -76,7 +77,7 @@ MCP can carry the governed tool call or present a review link. Langfuse and othe
 
 ## What to prove before rollout
 
-Start with one mock write and one independent reviewer. Verify zero effects while pending, one effect after an approved restart, and zero effects for denial, expiry, changed arguments or unauthorized scope. Race two redemptions, drop a committed response, and simulate a downstream timeout and a confirmed partial outcome. Inspect the decision, receipt and actual tool result separately. Test the same fixture through a second runner before calling the integration portable.
+Start with one mock write and one independent reviewer. Verify zero effects while pending, one effect after an approved restart, and zero effects for denial, expiry, changed arguments or unauthorized scope. Race two redemptions and drop a committed response. Simulate a mixed batch with an unresolved effect, settle it only after reconciliation, and replay its original unknown report. Inspect the decision, receipt and actual tool result separately. Test the same fixture through a second runner before calling the integration portable.
 
 ## References
 
