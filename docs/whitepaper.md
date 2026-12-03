@@ -8,11 +8,7 @@ An agent can propose a tool call in seconds. The person responsible for that cal
 
 The Agentic Governance Protocol (AGP) connects agent frameworks with an approval authority. The authority records a decision for a specific tool, version, destination, requester, agent and set of arguments. A trusted executor submits that same action before it can obtain a one-time receipt. Execution outcomes are recorded separately.
 
-<!-- flow -->
-
 The first draft specifies an HTTPS API, exact-action binding, independent review, a recovery-safe redemption contract and optional signed notifications. The whitepaper describes the design. The [protocol specification](https://github.com/accessdurin/agentic-governance-protocol/blob/main/SPEC.md) defines implementer requirements.
-
-<!-- page -->
 
 # What a person approves
 
@@ -33,8 +29,6 @@ Changing the priority, requester, queue, or tool version after review requires a
 
 Durin's native approvals bind review to the exact tool invocation. Its broker checks current authority before dispatch. Durin's experimental external gateway path exposes request, status and single-use redemption to an external executor. AGP generalizes those ideas into a standalone public interface and proposes recovery and outcome reporting for runners outside Durin.
 
-<!-- page -->
-
 # Who owns each decision?
 
 ## The runner owns the workflow
@@ -53,8 +47,6 @@ The executor controls the downstream credentials and enforces the approval gate 
 
 The authority can prove what it approved and redeemed. The executor can attest to what it observed downstream. If agents also hold credentials that allow direct calls to a protected system, those calls can bypass this gate. AGP covers the execution path its implementer actually enforces.
 
-<!-- page -->
-
 # Recovering from failures
 
 ## One action, several independent records
@@ -72,8 +64,6 @@ An approval records a human decision. A redemption records the authority's hando
 A claim at the approval server cannot deliver exactly-once effects across a separate tool provider by itself. That requires downstream idempotency or a transaction at the effect boundary. A receipt recovered after a crash may show only that the approval was consumed. The executor needs independent evidence to distinguish a confirmed effect, a known failure without an effect, and an unresolved attempt.
 
 The audit trail links approval and receipt identifiers without exporting sensitive action payloads. Operational traces can show when review started, resolved and led to an effect. Tool credentials, raw arguments, reviewer identities and action digests stay out of general telemetry.
-
-<!-- page -->
 
 # Integrating an agent framework
 
