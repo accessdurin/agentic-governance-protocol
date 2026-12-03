@@ -1,6 +1,6 @@
 # Agentic Governance Protocol
 
-Public draft 0.1.0, 3 December 2026. Wire namespace `/v1`, draft protocol version `1`. Implementers should pin this draft revision while it is under review.
+Public draft 0.2.0, 3 December 2026. Wire namespace `/v1`, draft protocol version `1`. Implementers should pin this draft revision while it is under review.
 
 ## 1. Scope and terms
 
@@ -18,15 +18,17 @@ The key words MUST, MUST NOT, SHOULD and MAY are interpreted according to [BCP 1
 
 ## 3. Action binding
 
-An `Action` contains `tool`, `toolVersion`, `target`, `requesterRef`, `agentId` and `arguments`. `target` identifies the concrete destination within the executor's tool registry. `toolVersion` identifies an immutable tool interpretation. The runner MUST resolve aliases, defaults and effect-changing parameters before creating the request. It MUST dispatch the validated snapshot it presents at redemption. It MUST request a new approval if interpretation, destination or arguments change.
+An `Action` contains `tool`, `toolVersion`, `target`, `requesterRef`, `agentId` and `arguments`. `target` identifies the concrete destination within the executor's tool registry. `toolVersion` identifies an immutable tool interpretation. The runner MUST resolve aliases, defaults and effect-changing parameters before creating the request. The authority MUST render review from the stored canonical action. The executor MUST dispatch from the validated canonical action that it presents at redemption and verifies against the receipt. A change to interpretation, destination or arguments requires a new approval.
 
-The authority MUST store the authenticated scope and action digest on creation and recompute the digest from the action submitted at redemption:
+Object members are unordered, including inside nested arguments. Every order-sensitive input MUST use an array in the approved action. For example, a multi-field sort uses an array of field-and-direction pairs. The authority MUST validate the action against the governed input schema for the indicated tool version before review. The executor MUST validate against the same versioned schema and preserve array order through any downstream translation. It MUST NOT forward an input object's member order as downstream behavior. If a downstream API requires an ordered object, the executor may build it solely from the approved array in that order. If the intended order cannot be represented and preserved, or the caller submits an object for an order-sensitive field, the authority MUST reject the request with `400 invalid_request`. If the executor cannot preserve the approved order, it MUST refuse to dispatch.
+
+The authority MUST store the authenticated scope, canonical action or an equivalent reviewed snapshot while needed for review, and action digest on creation. It MUST recompute the digest from the action submitted at redemption:
 
 ```text
 lowercase-hex(SHA-256(UTF-8("AGP/1 action\n") || JCS(action)))
 ```
 
-`\n` is one LF byte. `JCS` is the UTF-8 output of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), including UTF-16 member-name ordering and no Unicode normalization. Member order, equivalent JSON escape spellings and insignificant whitespace do not affect the digest. Array order and Unicode scalar sequences do. The same action digest can exist in multiple scopes, so matching the digest alone cannot authorize redemption.
+`\n` is one LF byte. `JCS` is the UTF-8 output of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), including UTF-16 member-name ordering and no Unicode normalization. Equivalent JSON escape spellings and insignificant whitespace do not affect the digest. Reordered object members retain the same digest and MUST retain the same tool behavior. Array order and Unicode scalar sequences affect the digest. The same action digest can exist in multiple scopes, so matching the digest alone cannot authorize redemption.
 
 All API and notification request JSON MUST be UTF-8 without a BOM, and parsers MUST reject duplicate member names and invalid Unicode scalar sequences before constructing application objects. JSON number tokens MUST be base-10 integers from −9007199254740991 through 9007199254740991. Fractions, exponent notation and `-0` MUST be rejected. Use a string or integer minor units for decimals. Validate shape and these lexical rules at ingress even when the application uses JSON Schema. The authority MUST support request bodies through at least 16 KiB and return `413` beyond its documented limit.
 
@@ -76,7 +78,18 @@ The executor MUST verify the receipt against its frozen action, consult current 
 
 ### Outcome
 
-The executor submits `receiptId` and one status. `succeeded` describes a confirmed effect. `failed` requires evidence that no protected effect occurred. `unknown` covers timeouts, uncertain writes and partial effects until reconciled. A later, independently keyed report MAY settle `unknown` to `succeeded` or `failed` when the evidence supports it. The same status MAY be acknowledged again. Conflicting updates to a settled state MUST return `409 outcome_conflict`. Each accepted change is appended to the audit trail. The authority MUST reject a missing or nonmatching receipt with `409 receipt_mismatch`. The authority MUST treat outcome reports as authenticated executor assertions, with provenance distinct from the authority's decision and redemption.
+The executor submits `receiptId` and one status. Evaluate the outcome against the protected effects expected for the approved action and tool version.
+
+| Status | Meaning |
+| --- | --- |
+| `unknown` | The final outcome remains unresolved. This includes cases where some effects are known and the rest are still uncertain. |
+| `succeeded` | The approved operation completed and all expected protected effects are confirmed. |
+| `failed` | The operation ended without any protected effect. |
+| `partial` | The operation ended. At least one expected protected effect is confirmed, and at least one is confirmed to have been omitted. |
+
+`succeeded`, `failed` and `partial` are terminal execution outcomes. A later, independently keyed report MAY settle `unknown` to any terminal outcome when the evidence supports it. The same status MAY be acknowledged again. Conflicting updates to a terminal outcome MUST return `409 outcome_conflict`. An outcome report does not authorize a retry. Additional work after a partial outcome requires a new action and approval under this protocol.
+
+Each accepted change is appended to the audit trail. The authority MUST reject a missing or nonmatching receipt with `409 receipt_mismatch`. The authority MUST treat outcome reports as authenticated executor assertions, with provenance distinct from the authority's decision and redemption.
 
 ### Errors
 

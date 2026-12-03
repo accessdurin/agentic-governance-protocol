@@ -72,13 +72,34 @@ def validate_vectors(api):
 def validate_http_example(api):
     example = (ROOT / "examples/ticket-approval.http").read_text(encoding="utf-8")
     expanded = example.replace("{{receiptId}}", "rcpt_example")
+    expanded = expanded.replace("{{batchReceiptId}}", "rcpt_batch_example")
     bodies = re.findall(r"\n(\{.*?\n?\})(?=\n\n|\n\Z)", expanded, flags=re.DOTALL)
-    create, redeem, report = [parse_input(body) for body in bodies]
-    for name, value in zip(("ApprovalRequest", "Action", "OutcomeReport"), (create, redeem, report), strict=True):
-        schema_for(api, name).validate(value)
+    create, redeem, completed, unresolved, partial = [parse_input(body) for body in bodies]
+    schema_for(api, "ApprovalRequest").validate(create)
+    schema_for(api, "Action").validate(redeem)
+    outcome_schema = schema_for(api, "OutcomeReport")
+    for outcome in (completed, unresolved, partial):
+        outcome_schema.validate(outcome)
     if create["action"] != redeem:
         raise ValueError("The example must redeem the same action it submitted")
+    if unresolved != {**partial, "status": "unknown"} or partial["status"] != "partial":
+        raise ValueError("The batch example must settle an unknown outcome on the same receipt")
     return len(bodies)
+
+
+def validate_outcome_projection(api):
+    approval_schema = schema_for(api, "Approval")
+    approved = {
+        "approvalId": "appr_batch_example",
+        "status": "approved",
+        "expiresAt": "2030-01-01T12:15:00Z",
+        "reviewUrl": "https://approvals.example.org/reviews/appr_batch_example",
+        "decisionId": "decision_batch_example",
+    }
+    outcome = {"status": "partial", "reportedAt": "2030-01-01T12:05:00Z"}
+    approval_schema.validate({**approved, "status": "redeemed", "outcome": outcome})
+    if approval_schema.is_valid({**approved, "outcome": outcome}):
+        raise ValueError("An approval must be redeemed before it can show a partial outcome")
 
 
 def main():
@@ -86,7 +107,8 @@ def main():
     validate(api)
     vectors = validate_vectors(api)
     bodies = validate_http_example(api)
-    print(f"Validated OpenAPI 3.1.1, {vectors} action-binding vectors, and {bodies} example request bodies.")
+    validate_outcome_projection(api)
+    print(f"Validated OpenAPI 3.1.1, {vectors} action-binding vectors, {bodies} example request bodies, and partial outcome projection.")
 
 
 if __name__ == "__main__":

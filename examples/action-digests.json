@@ -78,6 +78,18 @@
       "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"labels\": [\"b\", \"a\"], \"notify\": false}}",
       "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"labels\":[\"b\",\"a\"],\"notify\":false},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
       "digest": "3ece3e8bb7b7adf39147084f9d4de40f3aa9d2cc66b7bd70cf71809736e5d00b"
+    },
+    {
+      "name": "ordered sort prioritizes priority",
+      "input": "{\"tool\": \"tickets.export_first\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"sort\": [{\"field\": \"priority\", \"direction\": \"asc\"}, {\"field\": \"createdAt\", \"direction\": \"asc\"}], \"limit\": 1}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"limit\":1,\"sort\":[{\"direction\":\"asc\",\"field\":\"priority\"},{\"direction\":\"asc\",\"field\":\"createdAt\"}]},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.export_first\",\"toolVersion\":\"1\"}",
+      "digest": "1a764ab5090f33b774d7451ac95456a68e229c594c8c7e49d5a314c86b28c699"
+    },
+    {
+      "name": "same ordered sort prioritizes creation time",
+      "input": "{\"tool\": \"tickets.export_first\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"sort\": [{\"field\": \"createdAt\", \"direction\": \"asc\"}, {\"field\": \"priority\", \"direction\": \"asc\"}], \"limit\": 1}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"limit\":1,\"sort\":[{\"direction\":\"asc\",\"field\":\"createdAt\"},{\"direction\":\"asc\",\"field\":\"priority\"}]},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.export_first\",\"toolVersion\":\"1\"}",
+      "digest": "621e66ca4a5c8565ee716c7f4461aa7f5651a0e0acf410d4e59ef04001369fb5"
     }
   ],
   "invalid": [

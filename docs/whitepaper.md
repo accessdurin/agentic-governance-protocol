@@ -2,13 +2,13 @@
 
 ## Human approval for one exact agent action
 
-Public draft 0.1.0 | 3 December 2026 | Initiated by Durin
+Public draft 0.2.0 | 3 December 2026 | Initiated by Durin
 
 An agent can propose a tool call in seconds. The person responsible for that call may need context, time and an independent reviewer before it runs. The system must preserve what was reviewed while the run is paused, and show what happened after the review.
 
 The Agentic Governance Protocol (AGP) connects agent frameworks with an approval authority. The authority records a decision for a specific tool, version, destination, requester, agent and set of arguments. A trusted executor submits that same action before it can obtain a one-time receipt. Execution outcomes are recorded separately.
 
-The first draft specifies an HTTPS API, exact-action binding, independent review, a recovery-safe redemption contract and optional signed notifications. The whitepaper describes the design. The [protocol specification](https://github.com/accessdurin/agentic-governance-protocol/blob/main/SPEC.md) defines implementer requirements.
+This draft specifies an HTTPS API, exact-action binding, independent review, a recovery-safe redemption contract and optional signed notifications. The whitepaper describes the design. The [protocol specification](https://github.com/accessdurin/agentic-governance-protocol/blob/main/SPEC.md) defines implementer requirements.
 
 # What a person approves
 
@@ -23,7 +23,7 @@ An agent proposes creating a support ticket in a sandbox. The runner resolves th
 - **The executor redeems once.** After Allow once, the executor presents the action again. The authority compares it with what was reviewed, checks current authorization and expiry, and commits a single receipt.
 - **The runner records the effect.** It claims the dispatch before calling the ticket provider. Once the ticket is confirmed, it reports success and associates the outcome with the receipt.
 
-Changing the priority, requester, queue, or tool version after review requires a new decision. Reordering JSON object keys changes neither the action nor its digest. A different Unicode scalar sequence does. The specification defines canonicalization and test vectors so implementations agree on those boundaries.
+Changing the priority, requester, queue, or tool version after review requires a new decision. JSON objects carry no ordering. When order matters, such as the precedence of fields used to sort records, represent it as an array. The review and executor use the same canonical action. Reordering array items changes the digest and requires a new decision.
 
 ## The Durin precedent
 
@@ -56,12 +56,13 @@ An approval records a human decision. A redemption records the authority's hando
 - **The runner restarts while waiting.** Reload its checkpoint and read the authority's status. Reissuing the original request with the same key recovers the same approval.
 - **The redemption response is lost.** Retry using the same key and exact action. The authority can return the original receipt to the same authorized scope. Returning a receipt never extends its dispatch window.
 - **The provider times out.** Record an unknown outcome and reconcile from the downstream operation identifier. Retry only through a downstream mechanism that can identify the same operation without duplicating its effect.
+- **Only some effects complete.** If an approved batch creates one of two tickets and ends with the second ticket confirmed absent, report a partial outcome. If the second ticket is still uncertain, keep the outcome unknown until reconciliation. Any attempt to create the missing ticket requires a new action and approval.
 - **The decision expires or access is revoked.** A fresh redemption fails. Deployments that require immediate revocation after redemption enforce it at the point of the protected effect.
 - **A callback arrives late or twice.** Verify and deduplicate it, then read the current state. Delayed events may describe permission that has already expired.
 
 ## The evidence boundary
 
-A claim at the approval server cannot deliver exactly-once effects across a separate tool provider by itself. That requires downstream idempotency or a transaction at the effect boundary. A receipt recovered after a crash may show only that the approval was consumed. The executor needs independent evidence to distinguish a confirmed effect, a known failure without an effect, and an unresolved attempt.
+A claim at the approval server cannot deliver exactly-once effects across a separate tool provider by itself. That requires downstream idempotency or a transaction at the effect boundary. A receipt recovered after a crash may show only that the approval was consumed. The executor needs independent evidence to distinguish full success, a known failure without an effect, a confirmed partial outcome, and an unresolved attempt.
 
 The audit trail links approval and receipt identifiers without exporting sensitive action payloads. Operational traces can show when review started, resolved and led to an effect. Tool credentials, raw arguments, reviewer identities and action digests stay out of general telemetry.
 
@@ -75,7 +76,7 @@ MCP can carry the governed tool call or present a review link. Langfuse and othe
 
 ## What to prove before rollout
 
-Start with one mock write and one independent reviewer. Verify zero effects while pending, one effect after an approved restart, and zero effects for denial, expiry, changed arguments or unauthorized scope. Race two redemptions, drop a committed response, and simulate a downstream timeout. Inspect the decision, receipt and actual tool result separately. Test the same fixture through a second runner before calling the integration portable.
+Start with one mock write and one independent reviewer. Verify zero effects while pending, one effect after an approved restart, and zero effects for denial, expiry, changed arguments or unauthorized scope. Race two redemptions, drop a committed response, and simulate a downstream timeout and a confirmed partial outcome. Inspect the decision, receipt and actual tool result separately. Test the same fixture through a second runner before calling the integration portable.
 
 ## References
 

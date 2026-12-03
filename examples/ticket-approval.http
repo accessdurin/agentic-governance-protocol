@@ -3,6 +3,8 @@
 @authority = https://approvals.example.org
 @approvalId = appr_example
 @receiptId = rcpt_example
+@batchApprovalId = appr_batch_example
+@batchReceiptId = rcpt_batch_example
 
 ### 1. Submit the immutable action and store the returned approval ID.
 POST {{authority}}/v1/approvals
@@ -50,3 +52,21 @@ Content-Type: application/json
 Idempotency-Key: ticket-outcome-20261203-01
 
 {"receiptId":"{{receiptId}}","status":"succeeded"}
+
+### Separate batch example. Assume the batch was approved and redeemed.
+### At first, the provider's final outcome is unresolved.
+POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-batch-outcome-unknown-01
+
+{"receiptId":"{{batchReceiptId}}","status":"unknown"}
+
+### Reconciliation confirms the batch ended with one ticket created and one omitted.
+### Settle the same receipt under a new reporting key.
+POST {{authority}}/v1/approvals/{{batchApprovalId}}/outcome
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-batch-outcome-partial-01
+
+{"receiptId":"{{batchReceiptId}}","status":"partial"}

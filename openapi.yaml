@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: Agentic Governance Protocol
-  version: 0.1.0
+  version: 0.2.0
   description: Public draft for independently reviewing and redeeming one exact agent action. See SPEC.md for normative behavior.
   license:
     name: Apache-2.0
@@ -237,6 +237,7 @@ components:
         agentId:
           $ref: '#/components/schemas/OpaqueId'
         arguments:
+          description: Objects are unordered. The versioned tool schema must express any order-sensitive input as an array, and downstream translation must preserve its order.
           type: object
           additionalProperties:
             $ref: '#/components/schemas/JsonValue'
@@ -306,7 +307,8 @@ components:
           $ref: '#/components/schemas/UtcTimestamp'
     OutcomeStatus:
       type: string
-      enum: [unknown, succeeded, failed]
+      enum: [unknown, succeeded, failed, partial]
+      description: unknown is unresolved. succeeded, failed, and partial are terminal. partial means the operation ended with a confirmed subset of the expected effects.
     OutcomeReport:
       type: object
       additionalProperties: false
