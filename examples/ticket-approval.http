@@ -1,0 +1,52 @@
+# Illustrative sequence. Use a sandbox authority and inject the token from your
+# environment. Update the expiry and replace IDs with your authority's responses.
+@authority = https://approvals.example.org
+@approvalId = appr_example
+@receiptId = rcpt_example
+
+### 1. Submit the immutable action and store the returned approval ID.
+POST {{authority}}/v1/approvals
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-create-20261203-01
+
+{
+  "action": {
+    "tool": "tickets.create",
+    "toolVersion": "1",
+    "target": "tickets:sandbox:support",
+    "requesterRef": "member_example",
+    "agentId": "triage_agent",
+    "arguments": {"title": "Check sandbox notification delivery", "priority": 2}
+  },
+  "expiresAt": "2030-01-01T12:15:00Z",
+  "reason": "Record a sandbox follow-up for the support team."
+}
+
+### 2. An independent reviewer opens the authority's authenticated review URL.
+### Read the state again after the review completes.
+GET {{authority}}/v1/approvals/{{approvalId}}
+Authorization: Bearer {{agpToken}}
+
+### 3. Recheck current authorization and resubmit precisely the same action.
+POST {{authority}}/v1/approvals/{{approvalId}}/redeem
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-redeem-20261203-01
+
+{
+  "tool": "tickets.create",
+  "toolVersion": "1",
+  "target": "tickets:sandbox:support",
+  "requesterRef": "member_example",
+  "agentId": "triage_agent",
+  "arguments": {"priority": 2, "title": "Check sandbox notification delivery"}
+}
+
+### 4. Record the outcome after the executor verifies the downstream effect.
+POST {{authority}}/v1/approvals/{{approvalId}}/outcome
+Authorization: Bearer {{agpToken}}
+Content-Type: application/json
+Idempotency-Key: ticket-outcome-20261203-01
+
+{"receiptId":"{{receiptId}}","status":"succeeded"}

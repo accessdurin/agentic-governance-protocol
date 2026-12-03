@@ -1,0 +1,125 @@
+{
+  "profile": "AGP/1 action",
+  "valid": [
+    {
+      "name": "sandbox ticket",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 2}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "696beb489c3215a89f4daa0ac49a489d074c52801de8726a5da91b33950f552e"
+    },
+    {
+      "name": "reordered tool and argument keys",
+      "input": "{\"arguments\": {\"priority\": 2, \"title\": \"Check sandbox notification delivery\"}, \"agentId\": \"triage_agent\", \"requesterRef\": \"member_example\", \"target\": \"tickets:sandbox:support\", \"toolVersion\": \"1\", \"tool\": \"tickets.create\"}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "696beb489c3215a89f4daa0ac49a489d074c52801de8726a5da91b33950f552e"
+    },
+    {
+      "name": "changed priority",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 3}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":3,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "9d1d04520a8bd20a6d3706afdd164abd29ae530b6d81f333ba9c71606b440f81"
+    },
+    {
+      "name": "changed target",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:billing\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 2}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:billing\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "bd9d6bd70e1804d4cfae8b69bce58658f65e9950e14f8bb9484c63747792e487"
+    },
+    {
+      "name": "changed tool version",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"2\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 2}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"2\"}",
+      "digest": "33ad514ff8cf96a1e3c11c6a765a7377e6b62195fe54f38141c3907267ff7832"
+    },
+    {
+      "name": "changed requester",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_other\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 2}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_other\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "cc9c4e6da2144d41aab3b068624b1b5c1cd777cb684cf214c2e2b799e637ac2d"
+    },
+    {
+      "name": "changed agent",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"another_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 2}}",
+      "canonical": "{\"agentId\":\"another_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "7ab021ecbb9410929b5ac3e7ac5756831346268b35c43539cbebc57e9033197f"
+    },
+    {
+      "name": "changed tool",
+      "input": "{\"tool\": \"tickets.update\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Check sandbox notification delivery\", \"priority\": 2}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"priority\":2,\"title\":\"Check sandbox notification delivery\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.update\",\"toolVersion\":\"1\"}",
+      "digest": "15f85bd050d72a1927466763a31420fea6049bea4d7e2530a234fc4cce775055"
+    },
+    {
+      "name": "composed unicode",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Café\"}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"title\":\"Café\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "735e264e9d52ce89f0be88c018e0f0d69e524a16ee3d9a7a5a5afc710046a12e"
+    },
+    {
+      "name": "decomposed unicode",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"title\": \"Café\"}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"title\":\"Café\"},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "310127fceabac3b84fdd76b9b987537ac908d83e41df4928910bbd289e844123"
+    },
+    {
+      "name": "UTF-16 ordering and safe integer boundaries",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"\": -9007199254740991, \"😀\": 9007199254740991, \"10\": 10, \"2\": 2}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"10\":10,\"2\":2,\"😀\":9007199254740991,\"\":-9007199254740991},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "4e502c76c4df38508c628736049da81da1ce21519eedf0f63364f7300f7f55e6"
+    },
+    {
+      "name": "array order first",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"labels\": [\"a\", \"b\"], \"notify\": false}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"labels\":[\"a\",\"b\"],\"notify\":false},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "1f205cef2dc4d65d8a03c5f930868b4dbb4d52a504f89a2b379f74f6ba4a1b53"
+    },
+    {
+      "name": "array order reversed",
+      "input": "{\"tool\": \"tickets.create\", \"toolVersion\": \"1\", \"target\": \"tickets:sandbox:support\", \"requesterRef\": \"member_example\", \"agentId\": \"triage_agent\", \"arguments\": {\"labels\": [\"b\", \"a\"], \"notify\": false}}",
+      "canonical": "{\"agentId\":\"triage_agent\",\"arguments\":{\"labels\":[\"b\",\"a\"],\"notify\":false},\"requesterRef\":\"member_example\",\"target\":\"tickets:sandbox:support\",\"tool\":\"tickets.create\",\"toolVersion\":\"1\"}",
+      "digest": "3ece3e8bb7b7adf39147084f9d4de40f3aa9d2cc66b7bd70cf71809736e5d00b"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "duplicate member",
+      "input": "{\"amount\":1,\"amount\":2}"
+    },
+    {
+      "name": "duplicate escaped member",
+      "input": "{\"a\":1,\"\\u0061\":2}"
+    },
+    {
+      "name": "unpaired surrogate",
+      "input": "{\"title\":\"\\ud800\"}"
+    },
+    {
+      "name": "unsafe positive integer",
+      "input": "{\"amount\":9007199254740992}"
+    },
+    {
+      "name": "unsafe negative integer",
+      "input": "{\"amount\":-9007199254740992}"
+    },
+    {
+      "name": "fractional token",
+      "input": "{\"amount\":1.25}"
+    },
+    {
+      "name": "exponent token",
+      "input": "{\"amount\":1e0}"
+    },
+    {
+      "name": "negative zero",
+      "input": "{\"amount\":-0}"
+    },
+    {
+      "name": "non-JSON numeric value",
+      "input": "{\"amount\":NaN}"
+    },
+    {
+      "name": "byte order mark",
+      "input": "﻿{\"amount\":1}"
+    }
+  ]
+}

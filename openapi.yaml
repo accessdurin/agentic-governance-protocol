@@ -1,0 +1,376 @@
+openapi: 3.1.1
+info:
+  title: Agentic Governance Protocol
+  version: 0.1.0
+  description: Public draft for independently reviewing and redeeming one exact agent action. See SPEC.md for normative behavior.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://approvals.example.org
+security:
+  - executorBearer: []
+paths:
+  /v1/approvals:
+    post:
+      operationId: requestApproval
+      summary: Request independent review of an exact action
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApprovalCreated'
+        '200':
+          $ref: '#/components/responses/ApprovalView'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/approvals/{approvalId}:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    get:
+      operationId: readApproval
+      summary: Read the current approval and reported outcome
+      responses:
+        '200':
+          $ref: '#/components/responses/ApprovalView'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/approvals/{approvalId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    post:
+      operationId: cancelApproval
+      summary: Cancel a pending approval request
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApprovalView'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/approvals/{approvalId}/redeem:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    post:
+      operationId: redeemApproval
+      summary: Redeem an approval for the exact submitted action
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Action'
+      responses:
+        '200':
+          description: One committed execution receipt or recovery of the same receipt.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/approvals/{approvalId}/outcome:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    post:
+      operationId: reportOutcome
+      summary: Report or settle an outcome for the receipt
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeReport'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApprovalView'
+        default:
+          $ref: '#/components/responses/Problem'
+webhooks:
+  approvalStatusChanged:
+    post:
+      operationId: notifyApprovalStatusChanged
+      summary: Deliver a signed approval state transition
+      security:
+        - webhookSignature: []
+      parameters:
+        - name: Signature-Input
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Content-Digest
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalEvent'
+      responses:
+        '204':
+          description: The event was durably accepted or already accepted.
+        default:
+          description: The event was not acknowledged.
+components:
+  securitySchemes:
+    executorBearer:
+      type: http
+      scheme: bearer
+      description: Expiring audience-bound executor credential. Scope is resolved by the authority.
+    webhookSignature:
+      type: apiKey
+      in: header
+      name: Signature
+      description: RFC 9421 Ed25519 signature verified together with Signature-Input and Content-Digest.
+  parameters:
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/OpaqueId'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{8,128}$'
+  headers:
+    NoStore:
+      required: true
+      description: Prevent caching of approval resources and errors.
+      schema:
+        const: no-store
+  responses:
+    ApprovalCreated:
+      description: A new pending approval request.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Approval'
+    ApprovalView:
+      description: The current approval summary.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Approval'
+    Problem:
+      description: An RFC 9457 problem. Consult SPEC.md for the status and code mapping.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+        WWW-Authenticate:
+          description: Bearer challenge on authentication failure.
+          schema:
+            type: string
+        Retry-After:
+          description: Optional retry delay expressed as delta seconds or an HTTP date.
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    OpaqueId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,128}$'
+    ActionIdentifier:
+      type: string
+      minLength: 1
+      maxLength: 512
+    UtcTimestamp:
+      type: string
+      format: date-time
+      pattern: 'Z$'
+    JsonValue:
+      oneOf:
+        - type: 'null'
+        - type: boolean
+        - type: string
+        - type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        - type: array
+          items:
+            $ref: '#/components/schemas/JsonValue'
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+    Action:
+      type: object
+      additionalProperties: false
+      required: [tool, toolVersion, target, requesterRef, agentId, arguments]
+      properties:
+        tool:
+          $ref: '#/components/schemas/ActionIdentifier'
+        toolVersion:
+          $ref: '#/components/schemas/ActionIdentifier'
+        target:
+          $ref: '#/components/schemas/ActionIdentifier'
+        requesterRef:
+          $ref: '#/components/schemas/OpaqueId'
+        agentId:
+          $ref: '#/components/schemas/OpaqueId'
+        arguments:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+    ApprovalRequest:
+      type: object
+      additionalProperties: false
+      required: [action, expiresAt, reason]
+      properties:
+        action:
+          $ref: '#/components/schemas/Action'
+        expiresAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, denied, expired, cancelled, revoked, redeemed]
+    Approval:
+      type: object
+      additionalProperties: false
+      required: [approvalId, status, expiresAt, reviewUrl]
+      properties:
+        approvalId:
+          $ref: '#/components/schemas/OpaqueId'
+        status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        expiresAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        reviewUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+        decisionId:
+          $ref: '#/components/schemas/OpaqueId'
+        outcome:
+          $ref: '#/components/schemas/ExecutionOutcome'
+      allOf:
+        - if:
+            properties:
+              status:
+                enum: [approved, denied, redeemed]
+          then:
+            required: [decisionId]
+        - if:
+            required: [outcome]
+          then:
+            properties:
+              status:
+                const: redeemed
+    Receipt:
+      type: object
+      additionalProperties: false
+      required: [approvalId, receiptId, actionDigest, redeemedAt, dispatchBefore]
+      properties:
+        approvalId:
+          $ref: '#/components/schemas/OpaqueId'
+        receiptId:
+          $ref: '#/components/schemas/OpaqueId'
+        actionDigest:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        redeemedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        dispatchBefore:
+          $ref: '#/components/schemas/UtcTimestamp'
+    OutcomeStatus:
+      type: string
+      enum: [unknown, succeeded, failed]
+    OutcomeReport:
+      type: object
+      additionalProperties: false
+      required: [receiptId, status]
+      properties:
+        receiptId:
+          $ref: '#/components/schemas/OpaqueId'
+        status:
+          $ref: '#/components/schemas/OutcomeStatus'
+    ExecutionOutcome:
+      type: object
+      additionalProperties: false
+      required: [status, reportedAt]
+      properties:
+        status:
+          $ref: '#/components/schemas/OutcomeStatus'
+        reportedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+    ApprovalEvent:
+      type: object
+      additionalProperties: false
+      required: [eventId, approvalId, status, occurredAt]
+      properties:
+        eventId:
+          $ref: '#/components/schemas/OpaqueId'
+        approvalId:
+          $ref: '#/components/schemas/OpaqueId'
+        status:
+          type: string
+          enum: [approved, denied, cancelled, expired, revoked]
+        occurredAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          const: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          enum:
+            - invalid_request
+            - authentication_required
+            - not_authorized
+            - not_found
+            - idempotency_conflict
+            - approval_pending
+            - approval_denied
+            - approval_expired
+            - approval_cancelled
+            - approval_revoked
+            - action_mismatch
+            - already_redeemed
+            - not_cancellable
+            - receipt_mismatch
+            - outcome_conflict
+            - request_too_large
+            - rate_limited
+            - authority_unavailable
+        detail:
+          type: string
